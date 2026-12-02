@@ -18,6 +18,7 @@ class DashboardController extends Controller
             'transaksi_hari_ini'  => 0,
             'omzet_total'         => 0,
             'omzet_hari_ini'      => 0,
+            'penjualan_7_hari'    => [],
             'rincian_pembayaran'  => [
                 'tunai'    => ['total' => 0, 'jumlah' => 0],
                 'qris'     => ['total' => 0, 'jumlah' => 0],

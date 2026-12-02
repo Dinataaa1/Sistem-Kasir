@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\StoreTransactionRequest;
+use App\Models\Category;
 use App\Models\Customer;
 use App\Models\Product;
 use App\Models\Transaction;
@@ -61,13 +62,14 @@ class TransactionController extends Controller
 
     public function create()
     {
+        $categories = Category::orderBy('nama_kategori')->get();
         $customers = Customer::where('status', 'aktif')->orderBy('nama')->get();
         $products = Product::with('category')
             ->where('stok', '>', 0)
             ->orderBy('nama_produk')
             ->get();
 
-        return view('transactions.create', compact('customers', 'products'));
+        return view('transactions.create', compact('categories', 'customers', 'products'));
     }
 
     public function store(StoreTransactionRequest $request)

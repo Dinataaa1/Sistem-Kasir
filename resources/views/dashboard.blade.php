@@ -1,119 +1,170 @@
 @extends('layouts.app')
 
-@section('title', 'Dashboard - Toko Sinar Baru')
+@section('title', 'Dashboard - SinarPOS')
+@section('page_title', 'Dashboard')
 
 @section('content')
-    <div class="card" style="margin-bottom: 18px;">
-        <div class="page-header" style="margin-bottom: 0;">
-            <div>
-                <h2>Dashboard Ringkasan Toko</h2>
-                <p style="margin: 4px 0 0; color: #64748b; font-size: 13px;">
-                    {{ now()->translatedFormat('l, d F Y') }} &middot;
-                    Login sebagai <strong>{{ auth()->user()->name }}</strong> ({{ ucfirst(auth()->user()->role) }})
-                </p>
-            </div>
-            <div style="display: flex; gap: 8px; flex-wrap: wrap;">
-                <a href="{{ route('transactions.create') }}" class="btn">+ Transaksi Baru</a>
-                @if (auth()->user()->role === 'admin')
-                    <a href="{{ route('products.restock') }}" class="btn btn-secondary">Restok Barang</a>
-                @endif
-                <a href="{{ route('transactions.report') }}" class="btn btn-secondary">Laporan</a>
-            </div>
+    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 16px;">
+        <div>
+            <h2 style="margin: 0; font-size: 18px; font-weight: 600;">Ringkasan Toko</h2>
+            <p style="margin: 2px 0 0; color: var(--text-muted); font-size: 13px;">
+                Pantau performa penjualan harian dan kondisi stok secara ringkas.
+            </p>
+        </div>
+        <div style="display: flex; gap: 8px;">
+            <a href="{{ route('transactions.report') }}" class="btn btn-secondary">Laporan</a>
+            <a href="{{ route('transactions.create') }}" class="btn">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                <span>Buka Kasir</span>
+            </a>
         </div>
     </div>
 
     @if ($apiError)
         <div class="alert alert-error">
-            Gagal mengambil data dari server API internal (<code>{{ config('services.internal_api.base_url') }}/api/stats</code>). Pastikan server API kedua sedang berjalan.
+            Tidak dapat terhubung ke server API internal (<code>{{ config('services.internal_api.base_url') }}/api/stats</code>). Pastikan server port 8011 sedang aktif.
         </div>
     @endif
 
-    {{-- KPI Cards --}}
-    <div class="stats-grid" style="margin-top: 0;">
-        <div class="stat-card stat-card--accent">
-            <div class="stat-label">Omzet Hari Ini</div>
+    {{-- 4 KPI Cards --}}
+    <div class="stats-grid">
+        <div class="stat-card">
+            <div class="stat-head">
+                <span class="stat-label">Penjualan Hari Ini</span>
+                <span class="stat-icon" aria-hidden="true">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+                </span>
+            </div>
             <div class="stat-number">Rp {{ number_format($stats['omzet_hari_ini'], 0, ',', '.') }}</div>
             <div class="stat-sub">{{ $stats['transaksi_hari_ini'] }} transaksi selesai hari ini</div>
         </div>
 
-        <div class="stat-card stat-card--info">
-            <div class="stat-label">Total Omzet</div>
+        <div class="stat-card">
+            <div class="stat-head">
+                <span class="stat-label">Total Pendapatan</span>
+                <span class="stat-icon" aria-hidden="true">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg>
+                </span>
+            </div>
             <div class="stat-number">Rp {{ number_format($stats['omzet_total'], 0, ',', '.') }}</div>
-            <div class="stat-sub">{{ $stats['transaksi_selesai'] }} selesai &middot; {{ $stats['transaksi_batal'] }} dibatalkan</div>
+            <div class="stat-sub">{{ $stats['transaksi_selesai'] }} selesai &middot; {{ $stats['transaksi_batal'] }} batal</div>
         </div>
 
-        <div class="stat-card stat-card--warning">
-            <div class="stat-label">Inventaris Produk</div>
+        <div class="stat-card">
+            <div class="stat-head">
+                <span class="stat-label">Total Produk</span>
+                <span class="stat-icon" aria-hidden="true">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>
+                </span>
+            </div>
             <div class="stat-number">{{ $stats['total_produk'] }}</div>
             <div class="stat-sub">
                 @if ($stats['stok_menipis'] > 0)
-                    <span style="color: #b45309; font-weight: 600;">{{ $stats['stok_menipis'] }} produk stok menipis (&le; 5)</span>
+                    <span style="color: #B47818; font-weight: 600;">{{ $stats['stok_menipis'] }} produk hampir habis</span>
                 @else
-                    Semua stok dalam kondisi aman
+                    Semua stok aman
                 @endif
             </div>
         </div>
 
-        <div class="stat-card stat-card--accent">
-            <div class="stat-label">Pelanggan Terdaftar</div>
+        <div class="stat-card">
+            <div class="stat-head">
+                <span class="stat-label">Pelanggan</span>
+                <span class="stat-icon" aria-hidden="true">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
+                </span>
+            </div>
             <div class="stat-number">{{ $stats['total_pelanggan'] }}</div>
-            <div class="stat-sub">Member aktif &amp; umum</div>
+            <div class="stat-sub">Member terdaftar di toko</div>
         </div>
     </div>
 
-    {{-- 2-Column Operational Area --}}
+    {{-- 2-Column Main Content --}}
     <div class="dashboard-cols">
-        {{-- Transaksi Terakhir --}}
-        <div class="card">
-            <div class="section-head">
-                <h3>Transaksi Terakhir</h3>
-                <a href="{{ route('transactions.index') }}">Lihat semua &rarr;</a>
-            </div>
-
-            <table style="margin-top: 4px;">
-                <thead>
-                    <tr>
-                        <th>Kode</th>
-                        <th>Pelanggan</th>
-                        <th>Metode</th>
-                        <th class="num">Total</th>
-                        <th>Status</th>
-                        <th></th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @forelse ($stats['transaksi_terbaru'] as $trx)
-                        <tr>
-                            <td>
-                                <code>{{ $trx['kode_transaksi'] }}</code><br>
-                                <small style="color: #64748b;">{{ $trx['tanggal_transaksi'] }}</small>
-                            </td>
-                            <td>{{ $trx['pelanggan'] }}</td>
-                            <td>{{ strtoupper($trx['metode_pembayaran']) }}</td>
-                            <td class="num"><strong>Rp {{ number_format($trx['total_harga'], 0, ',', '.') }}</strong></td>
-                            <td>
-                                <span class="badge {{ $trx['status'] === 'selesai' ? 'badge-success' : 'badge-danger' }}">
-                                    {{ ucfirst($trx['status']) }}
-                                </span>
-                            </td>
-                            <td style="text-align: right;">
-                                <a href="{{ route('transactions.show', $trx['id']) }}" class="btn btn-sm btn-secondary">Struk</a>
-                            </td>
-                        </tr>
-                    @empty
-                        <tr>
-                            <td colspan="6" style="text-align: center; color: #64748b;">Belum ada transaksi.</td>
-                        </tr>
-                    @endforelse
-                </tbody>
-            </table>
-        </div>
-
-        {{-- Kolom Kanan: Metode Pembayaran & Peringatan Stok --}}
-        <div style="display: flex; flex-direction: column; gap: 18px;">
+        <div style="display: flex; flex-direction: column; gap: 16px;">
+            {{-- Grafik Penjualan 7 Hari Terakhir --}}
             <div class="card">
                 <div class="section-head">
-                    <h3>Omzet per Metode Pembayaran</h3>
+                    <h3>Grafik Penjualan 7 Hari Terakhir</h3>
+                    <span style="font-size: 12px; color: var(--text-muted);">Dalam Rupiah</span>
+                </div>
+
+                @php
+                    $hariList = $stats['penjualan_7_hari'] ?? [];
+                    $maxDaily = max(1, collect($hariList)->max('total') ?? 1);
+                @endphp
+
+                <div class="chart-bars">
+                    @foreach ($hariList as $day)
+                        @php
+                            $pct = $day['total'] > 0 ? max(8, round(($day['total'] / $maxDaily) * 100)) : 3;
+                        @endphp
+                        <div class="chart-col" title="{{ $day['tanggal'] }}: Rp {{ number_format($day['total'], 0, ',', '.') }}">
+                            <div class="chart-bar-wrap">
+                                <div class="chart-bar {{ $day['total'] == 0 ? 'empty' : '' }}" style="height: {{ $pct }}%;"></div>
+                            </div>
+                        </div>
+                    @endforeach
+                </div>
+                <div class="chart-labels">
+                    @foreach ($hariList as $day)
+                        <div class="chart-label-item">{{ $day['tanggal'] }}</div>
+                    @endforeach
+                </div>
+            </div>
+
+            {{-- Transaksi Terbaru --}}
+            <div class="card">
+                <div class="section-head">
+                    <h3>Transaksi Terbaru</h3>
+                    <a href="{{ route('transactions.index') }}">Lihat semua &rarr;</a>
+                </div>
+
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Invoice</th>
+                            <th>Pelanggan</th>
+                            <th>Metode</th>
+                            <th class="num">Total</th>
+                            <th>Status</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @forelse ($stats['transaksi_terbaru'] as $trx)
+                            <tr>
+                                <td>
+                                    <span style="font-weight: 600;">{{ $trx['kode_transaksi'] }}</span><br>
+                                    <span style="font-size: 11.5px; color: var(--text-muted);">{{ $trx['tanggal_transaksi'] }}</span>
+                                </td>
+                                <td>{{ $trx['pelanggan'] }}</td>
+                                <td><span class="badge badge-blue">{{ strtoupper($trx['metode_pembayaran']) }}</span></td>
+                                <td class="num"><strong>Rp {{ number_format($trx['total_harga'], 0, ',', '.') }}</strong></td>
+                                <td>
+                                    <span class="badge {{ $trx['status'] === 'selesai' ? 'badge-success' : 'badge-danger' }}">
+                                        {{ ucfirst($trx['status']) }}
+                                    </span>
+                                </td>
+                                <td style="text-align: right;">
+                                    <a href="{{ route('transactions.show', $trx['id']) }}" class="btn btn-secondary btn-sm">Struk</a>
+                                </td>
+                            </tr>
+                        @empty
+                            <tr>
+                                <td colspan="6" style="text-align: center; color: var(--text-muted);">Belum ada transaksi.</td>
+                            </tr>
+                        @endforelse
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        {{-- Kolom Kanan --}}
+        <div style="display: flex; flex-direction: column; gap: 16px;">
+            <div class="card">
+                <div class="section-head">
+                    <h3>Metode Pembayaran</h3>
                 </div>
 
                 @php
@@ -160,28 +211,26 @@
                     @if (auth()->user()->role === 'admin')
                         <a href="{{ route('products.restock') }}">Restok &rarr;</a>
                     @else
-                        <a href="{{ route('products.index') }}">Lihat produk &rarr;</a>
+                        <a href="{{ route('products.index') }}">Produk &rarr;</a>
                     @endif
                 </div>
 
-                <table style="margin-top: 4px;">
+                <table>
                     <thead>
                         <tr>
                             <th>Produk</th>
-                            <th>Kategori</th>
-                            <th class="num">Sisa</th>
+                            <th class="num">Sisa Stok</th>
                         </tr>
                     </thead>
                     <tbody>
                         @forelse ($stats['produk_stok_menipis'] as $item)
                             <tr>
                                 <td>
-                                    <a href="{{ route('products.show', $item['id']) }}" style="color: #0f172a; text-decoration: none; font-weight: 600;">
+                                    <a href="{{ route('products.show', $item['id']) }}" style="color: var(--text); text-decoration: none; font-weight: 500;">
                                         {{ $item['nama_produk'] }}
                                     </a><br>
-                                    <small style="color: #64748b;">{{ $item['kode_produk'] }}</small>
+                                    <span style="font-size: 11.5px; color: var(--text-muted);">{{ $item['kode_produk'] }} &middot; {{ $item['kategori'] }}</span>
                                 </td>
-                                <td>{{ $item['kategori'] }}</td>
                                 <td class="num">
                                     <span class="badge {{ $item['stok'] <= 2 ? 'badge-danger' : 'badge-warning' }}">
                                         {{ $item['stok'] }} {{ $item['satuan'] }}
@@ -190,7 +239,7 @@
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="3" style="text-align: center; color: #64748b;">Semua stok produk aman.</td>
+                                <td colspan="2" style="text-align: center; color: var(--text-muted);">Semua stok produk aman.</td>
                             </tr>
                         @endforelse
                     </tbody>
@@ -199,7 +248,7 @@
         </div>
     </div>
 
-    <p style="margin-top: 14px; font-size: 12px; color: #64748b;">
-        Seluruh metrik, rincian pembayaran, transaksi terbaru, dan daftar stok menipis diambil via HTTP Client dari <code>GET /api/stats</code>.
+    <p style="margin-top: 14px; font-size: 12px; color: var(--text-muted);">
+        Sumber data: REST API internal <code>GET /api/stats</code> melalui Laravel HTTP Client.
     </p>
 @endsection

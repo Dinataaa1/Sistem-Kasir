@@ -54,6 +54,19 @@ class StatsController extends Controller
                 'status'            => $t->status,
             ]);
 
+        $penjualan7Hari = [];
+        for ($d = 6; $d >= 0; $d--) {
+            $date = today()->subDays($d);
+            $totalHari = (int) Transaction::where('status', 'selesai')
+                ->whereDate('tanggal_transaksi', $date)
+                ->sum('total_harga');
+            $penjualan7Hari[] = [
+                'tanggal' => $date->format('d/m'),
+                'hari'    => $date->translatedFormat('D'),
+                'total'   => $totalHari,
+            ];
+        }
+
         return response()->json([
             'data' => [
                 'total_produk'         => Product::count(),
@@ -64,6 +77,7 @@ class StatsController extends Controller
                 'transaksi_hari_ini'   => $transaksiHariIni,
                 'omzet_total'          => $omzetSelesai,
                 'omzet_hari_ini'       => $omzetHariIni,
+                'penjualan_7_hari'     => $penjualan7Hari,
                 'rincian_pembayaran'   => [
                     'tunai'    => [
                         'total'  => (int) ($metodeTotals['tunai']->total ?? 0),
