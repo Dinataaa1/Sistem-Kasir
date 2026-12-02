@@ -10,13 +10,21 @@ class DashboardController extends Controller
     public function index()
     {
         $stats = [
-            'total_produk'      => 0,
-            'stok_menipis'      => 0,
-            'total_pelanggan'   => 0,
-            'transaksi_selesai' => 0,
-            'transaksi_batal'   => 0,
-            'omzet_total'       => 0,
-            'omzet_hari_ini'    => 0,
+            'total_produk'        => 0,
+            'stok_menipis'        => 0,
+            'total_pelanggan'     => 0,
+            'transaksi_selesai'   => 0,
+            'transaksi_batal'     => 0,
+            'transaksi_hari_ini'  => 0,
+            'omzet_total'         => 0,
+            'omzet_hari_ini'      => 0,
+            'rincian_pembayaran'  => [
+                'tunai'    => ['total' => 0, 'jumlah' => 0],
+                'qris'     => ['total' => 0, 'jumlah' => 0],
+                'transfer' => ['total' => 0, 'jumlah' => 0],
+            ],
+            'produk_stok_menipis' => [],
+            'transaksi_terbaru'   => [],
         ];
         $apiError = false;
 
