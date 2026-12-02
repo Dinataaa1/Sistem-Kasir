@@ -16,6 +16,19 @@ Aplikasi ini menggunakan arsitektur MVC dengan pemisahan logika transaksi pada s
 6. `transaction_items` — Detail barang pada setiap transaksi (`qty`, `harga_satuan`, `subtotal`).
 7. `stock_mutations` — Riwayat mutasi stok (`masuk`/`keluar`) yang tercatat otomatis saat penjualan, pembatalan transaksi, maupun restok barang.
 
+### Relasi Antar Tabel (ERD)
+
+```mermaid
+erDiagram
+    users ||--o{ transactions : "memproses"
+    users ||--o{ stock_mutations : "mencatat"
+    customers ||--o{ transactions : "melakukan"
+    categories ||--o{ products : "mengelompokkan"
+    products ||--o{ transaction_items : "terjual_di"
+    products ||--o{ stock_mutations : "memiliki_mutasi"
+    transactions ||--|{ transaction_items : "memuat"
+```
+
 ---
 
 ## Fitur Utama
