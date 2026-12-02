@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\StoreProductRequest;
 use App\Http\Requests\StoreRestockRequest;
 use App\Http\Requests\UpdateProductRequest;
+use App\Models\ActivityLog;
 use App\Models\Category;
 use App\Models\Product;
 use App\Models\StockMutation;
@@ -58,6 +59,14 @@ class ProductController extends Controller
                     'keterangan' => 'Stok awal produk baru',
                 ]);
             }
+
+            ActivityLog::record(
+                'TAMBAH_PRODUK',
+                'Produk',
+                "Menambahkan produk {$product->kode_produk} - {$product->nama_produk}",
+                null,
+                ['harga_jual' => $product->harga_jual, 'stok' => $product->stok]
+            );
         });
 
         return redirect()->route('products.index')
@@ -84,7 +93,16 @@ class ProductController extends Controller
     public function update(UpdateProductRequest $request, string $id)
     {
         $product = Product::findOrFail($id);
+        $old = $product->only(['nama_produk', 'harga_beli', 'harga_jual', 'stok']);
         $product->update($request->validated());
+
+        ActivityLog::record(
+            'UBAH_PRODUK',
+            'Produk',
+            "Memperbarui produk {$product->kode_produk} - {$product->nama_produk}",
+            $old,
+            $product->only(['nama_produk', 'harga_beli', 'harga_jual', 'stok'])
+        );
 
         return redirect()->route('products.index')
             ->with('success', 'Data produk berhasil diperbarui.');
@@ -128,6 +146,14 @@ class ProductController extends Controller
                 'jumlah'     => $validated['jumlah'],
                 'keterangan' => $validated['keterangan'],
             ]);
+
+            ActivityLog::record(
+                'RESTOK_PRODUK',
+                'Stok',
+                "Menambah stok {$product->nama_produk} sebanyak {$validated['jumlah']} ({$validated['keterangan']})",
+                null,
+                ['product_id' => $product->id, 'jumlah' => $validated['jumlah']]
+            );
         });
 
         return redirect()->route('products.restock')

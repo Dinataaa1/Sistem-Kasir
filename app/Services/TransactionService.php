@@ -2,7 +2,9 @@
 
 namespace App\Services;
 
+use App\Models\ActivityLog;
 use App\Models\Product;
+use App\Models\Shift;
 use App\Models\StockMutation;
 use App\Models\Transaction;
 use Illuminate\Support\Facades\DB;
@@ -57,11 +59,16 @@ class TransactionService
             }
 
             $kodeTransaksi = $this->generateKodeTransaksi();
+            $activeShift = Shift::where('user_id', $userId)
+                ->where('status', 'buka')
+                ->latest('waktu_buka')
+                ->first();
 
             $transaction = Transaction::create([
                 'kode_transaksi'    => $kodeTransaksi,
                 'customer_id'       => $data['customer_id'] ?? null,
                 'user_id'           => $userId,
+                'shift_id'          => $activeShift?->id,
                 'tanggal_transaksi' => now(),
                 'total_harga'       => $totalHarga,
                 'bayar'             => $bayar,
@@ -70,6 +77,15 @@ class TransactionService
                 'status'            => 'selesai',
                 'catatan'           => $data['catatan'] ?? null,
             ]);
+
+            if ($activeShift) {
+                if ($data['metode_pembayaran'] === 'tunai') {
+                    $activeShift->increment('total_penjualan_tunai', $totalHarga);
+                    $activeShift->increment('kas_seharusnya', $totalHarga);
+                } else {
+                    $activeShift->increment('total_penjualan_nontunai', $totalHarga);
+                }
+            }
 
             foreach ($preparedItems as $item) {
                 /** @var Product $product */
@@ -125,6 +141,27 @@ class TransactionService
             }
 
             $transaction->update(['status' => 'dibatalkan']);
+
+            if ($transaction->shift_id) {
+                $shift = Shift::find($transaction->shift_id);
+                if ($shift && $shift->status === 'buka') {
+                    if ($transaction->metode_pembayaran === 'tunai') {
+                        $shift->decrement('total_penjualan_tunai', min($shift->total_penjualan_tunai, $transaction->total_harga));
+                        $shift->decrement('kas_seharusnya', min($shift->kas_seharusnya, $transaction->total_harga));
+                    } else {
+                        $shift->decrement('total_penjualan_nontunai', min($shift->total_penjualan_nontunai, $transaction->total_harga));
+                    }
+                }
+            }
+
+            ActivityLog::record(
+                'BATAL_TRANSAKSI',
+                'Transaksi',
+                "Membatalkan transaksi {$transaction->kode_transaksi} senilai Rp " . number_format($transaction->total_harga, 0, ',', '.'),
+                ['status' => 'selesai'],
+                ['status' => 'dibatalkan'],
+                $userId
+            );
 
             return $transaction->refresh()->load(['customer', 'user', 'items.product']);
         });

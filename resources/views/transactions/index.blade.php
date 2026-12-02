@@ -1,15 +1,20 @@
 @extends('layouts.app')
 
-@section('title', 'Daftar Transaksi - Toko Sinar Baru')
+@section('title', 'Daftar Transaksi - SinarPOS')
+@section('page_title', 'Transaksi Penjualan')
 
 @section('content')
     <div class="card">
         <div class="page-header">
-            <h2>Daftar Transaksi Penjualan</h2>
+            <h2>{{ auth()->user()->role === 'kasir' ? 'Riwayat Transaksi Saya' : 'Daftar Transaksi Penjualan' }}</h2>
             <a href="{{ route('transactions.create') }}" class="btn">+ Transaksi Baru</a>
         </div>
 
         <form method="GET" action="{{ route('transactions.index') }}" class="filter-bar">
+            <div style="flex: 1; min-width: 200px;">
+                <label for="search">Cari Kode Invoice</label>
+                <input type="text" id="search" name="search" value="{{ request('search') }}" placeholder="Contoh: TRX-20261202">
+            </div>
             <div style="min-width: 180px;">
                 <label for="status">Filter Status</label>
                 <select id="status" name="status" onchange="this.form.submit()">
@@ -18,11 +23,12 @@
                     <option value="dibatalkan" {{ request('status') === 'dibatalkan' ? 'selected' : '' }}>Dibatalkan</option>
                 </select>
             </div>
-            @if (request('status'))
-                <div>
+            <div>
+                <button type="submit" class="btn">Cari</button>
+                @if (request('status') || request('search'))
                     <a href="{{ route('transactions.index') }}" class="btn btn-secondary">Reset</a>
-                </div>
-            @endif
+                @endif
+            </div>
         </form>
 
         <table>
@@ -36,7 +42,7 @@
                     <th>Metode</th>
                     <th class="num">Total</th>
                     <th>Status</th>
-                    <th style="width: 170px;">Aksi</th>
+                    <th style="width: {{ auth()->user()->role === 'admin' ? '170px' : '90px' }};">Aksi</th>
                 </tr>
             </thead>
             <tbody>
@@ -53,7 +59,7 @@
                                 @endforeach
                             </ul>
                         </td>
-                        <td>{{ strtoupper($trx->metode_pembayaran) }}</td>
+                        <td><span class="badge badge-blue">{{ strtoupper($trx->metode_pembayaran) }}</span></td>
                         <td class="num"><strong>Rp {{ number_format($trx->total_harga, 0, ',', '.') }}</strong></td>
                         <td>
                             <span class="badge {{ $trx->status === 'selesai' ? 'badge-success' : 'badge-danger' }}">
@@ -62,7 +68,7 @@
                         </td>
                         <td>
                             <a href="{{ route('transactions.show', $trx->id) }}" class="btn btn-sm btn-secondary">Struk</a>
-                            @if ($trx->status === 'selesai')
+                            @if (auth()->user()->role === 'admin' && $trx->status === 'selesai')
                                 <form action="{{ route('transactions.batal', $trx->id) }}" method="POST" class="inline" onsubmit="return confirm('Batalkan transaksi ini? Stok barang akan dikembalikan.')">
                                     @csrf
                                     @method('PATCH')
@@ -73,7 +79,7 @@
                     </tr>
                 @empty
                     <tr>
-                        <td colspan="9" style="text-align: center; color: #64748b;">Belum ada transaksi penjualan.</td>
+                        <td colspan="9" style="text-align: center; color: var(--text-muted);">Belum ada transaksi penjualan.</td>
                     </tr>
                 @endforelse
             </tbody>

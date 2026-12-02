@@ -6,6 +6,7 @@ use App\Http\Requests\StoreTransactionRequest;
 use App\Models\Category;
 use App\Models\Customer;
 use App\Models\Product;
+use App\Models\StoreSetting;
 use App\Models\Transaction;
 use App\Services\TransactionService;
 use Illuminate\Http\Client\ConnectionException;
@@ -20,16 +21,22 @@ class TransactionController extends Controller
 
     public function report(Request $request)
     {
+        $user = auth()->user();
         $status = $request->query('status');
         $metode = $request->query('metode_pembayaran');
+        $tanggalMulai = $request->query('tanggal_mulai');
+        $tanggalSelesai = $request->query('tanggal_selesai');
         $transactions = [];
         $apiError = false;
 
         try {
             $baseUrl = config('services.internal_api.base_url');
             $queryParams = array_filter([
+                'user_id'           => $user->role === 'kasir' ? $user->id : null,
                 'status'            => $status,
                 'metode_pembayaran' => $metode,
+                'tanggal_mulai'     => $tanggalMulai,
+                'tanggal_selesai'   => $tanggalSelesai,
             ]);
 
             $response = Http::timeout(5)->get("{$baseUrl}/api/transactions", $queryParams);
@@ -43,13 +50,75 @@ class TransactionController extends Controller
             $apiError = true;
         }
 
-        return view('transactions.report', compact('transactions', 'status', 'metode', 'apiError'));
+        return view('transactions.report', compact(
+            'transactions',
+            'status',
+            'metode',
+            'tanggalMulai',
+            'tanggalSelesai',
+            'apiError'
+        ));
+    }
+
+    public function exportCsv(Request $request)
+    {
+        $user = auth()->user();
+        $query = Transaction::with(['customer', 'user'])
+            ->orderByDesc('tanggal_transaksi');
+
+        if ($user->role === 'kasir') {
+            $query->where('user_id', $user->id);
+        }
+        if ($request->filled('status')) {
+            $query->where('status', $request->query('status'));
+        }
+        if ($request->filled('metode_pembayaran')) {
+            $query->where('metode_pembayaran', $request->query('metode_pembayaran'));
+        }
+        if ($request->filled('tanggal_mulai')) {
+            $query->whereDate('tanggal_transaksi', '>=', $request->query('tanggal_mulai'));
+        }
+        if ($request->filled('tanggal_selesai')) {
+            $query->whereDate('tanggal_transaksi', '<=', $request->query('tanggal_selesai'));
+        }
+
+        $rows = $query->get();
+        $filename = 'laporan-transaksi-' . now()->format('Ymd-His') . '.csv';
+
+        return response()->streamDownload(function () use ($rows) {
+            $handle = fopen('php://output', 'w');
+            fputcsv($handle, ['Kode Transaksi', 'Tanggal', 'Pelanggan', 'Kasir', 'Metode', 'Total', 'Bayar', 'Kembalian', 'Status']);
+            foreach ($rows as $row) {
+                fputcsv($handle, [
+                    $row->kode_transaksi,
+                    $row->tanggal_transaksi?->format('Y-m-d H:i:s'),
+                    $row->customer?->nama ?? 'Pelanggan Umum',
+                    $row->user?->name ?? '-',
+                    strtoupper($row->metode_pembayaran),
+                    $row->total_harga,
+                    $row->bayar,
+                    $row->kembalian,
+                    ucfirst($row->status),
+                ]);
+            }
+            fclose($handle);
+        }, $filename, ['Content-Type' => 'text/csv']);
     }
 
     public function index(Request $request)
     {
+        $user = auth()->user();
         $query = Transaction::with(['customer', 'user', 'items.product'])
             ->orderByDesc('tanggal_transaksi');
+
+        if ($user->role === 'kasir') {
+            $query->where('user_id', $user->id);
+        }
+
+        if ($request->filled('search')) {
+            $search = $request->query('search');
+            $query->where('kode_transaksi', 'like', "%{$search}%");
+        }
 
         if ($request->filled('status')) {
             $query->where('status', $request->query('status'));
@@ -87,7 +156,13 @@ class TransactionController extends Controller
     {
         $transaction = Transaction::with(['customer', 'user', 'items.product'])->findOrFail($id);
 
-        return view('transactions.show', compact('transaction'));
+        if (auth()->user()->role === 'kasir' && $transaction->user_id !== auth()->id()) {
+            abort(403, 'Anda tidak memiliki akses ke transaksi kasir lain.');
+        }
+
+        $setting = StoreSetting::current();
+
+        return view('transactions.show', compact('transaction', 'setting'));
     }
 
     public function batal(string $id)

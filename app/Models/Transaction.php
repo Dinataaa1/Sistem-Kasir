@@ -15,6 +15,7 @@ class Transaction extends Model
         'kode_transaksi',
         'customer_id',
         'user_id',
+        'shift_id',
         'tanggal_transaksi',
         'total_harga',
         'bayar',
@@ -41,8 +42,18 @@ class Transaction extends Model
         return $this->belongsTo(User::class);
     }
 
+    public function shift(): BelongsTo
+    {
+        return $this->belongsTo(Shift::class);
+    }
+
     public function items(): HasMany
     {
         return $this->hasMany(TransactionItem::class);
+    }
+
+    public function returns(): HasMany
+    {
+        return $this->hasMany(ReturnOrder::class, 'transaction_id');
     }
 }

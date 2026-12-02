@@ -1,12 +1,17 @@
 @extends('layouts.app')
 
-@section('title', 'Laporan Penjualan - Toko Sinar Baru')
+@section('title', 'Laporan Penjualan - SinarPOS')
+@section('page_title', auth()->user()->role === 'kasir' ? 'Laporan Penjualan Saya' : 'Laporan Penjualan')
 
 @section('content')
     <div class="card">
-        <div class="page-header">
-            <h2>Laporan Transaksi Penjualan</h2>
-            <a href="{{ route('transactions.index') }}" class="btn btn-secondary">Daftar Transaksi</a>
+        <div class="page-header no-print">
+            <h2>{{ auth()->user()->role === 'kasir' ? 'Laporan Penjualan Saya' : 'Laporan Transaksi Penjualan' }}</h2>
+            <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                <a href="{{ route('transactions.report.export', request()->query()) }}" class="btn btn-success">Export Excel (CSV)</a>
+                <button type="button" class="btn btn-secondary" onclick="window.print()">Cetak Laporan</button>
+                <a href="{{ route('transactions.index') }}" class="btn btn-secondary">Daftar Transaksi</a>
+            </div>
         </div>
 
         @if ($apiError)
@@ -15,16 +20,24 @@
             </div>
         @endif
 
-        <form method="GET" action="{{ route('transactions.report') }}" class="filter-bar">
-            <div style="min-width: 180px;">
-                <label for="status">Filter Status</label>
+        <form method="GET" action="{{ route('transactions.report') }}" class="filter-bar no-print">
+            <div style="min-width: 150px;">
+                <label for="tanggal_mulai">Dari Tanggal</label>
+                <input type="date" id="tanggal_mulai" name="tanggal_mulai" value="{{ $tanggalMulai }}">
+            </div>
+            <div style="min-width: 150px;">
+                <label for="tanggal_selesai">Sampai Tanggal</label>
+                <input type="date" id="tanggal_selesai" name="tanggal_selesai" value="{{ $tanggalSelesai }}">
+            </div>
+            <div style="min-width: 160px;">
+                <label for="status">Status</label>
                 <select id="status" name="status">
                     <option value="">Semua Status</option>
                     <option value="selesai" {{ $status === 'selesai' ? 'selected' : '' }}>Selesai</option>
                     <option value="dibatalkan" {{ $status === 'dibatalkan' ? 'selected' : '' }}>Dibatalkan</option>
                 </select>
             </div>
-            <div style="min-width: 180px;">
+            <div style="min-width: 160px;">
                 <label for="metode_pembayaran">Metode Pembayaran</label>
                 <select id="metode_pembayaran" name="metode_pembayaran">
                     <option value="">Semua Metode</option>
@@ -35,7 +48,7 @@
             </div>
             <div>
                 <button type="submit" class="btn">Terapkan Filter</button>
-                @if ($status || $metode)
+                @if ($status || $metode || $tanggalMulai || $tanggalSelesai)
                     <a href="{{ route('transactions.report') }}" class="btn btn-secondary">Reset</a>
                 @endif
             </div>
@@ -47,9 +60,9 @@
                 ->sum('total_harga');
         @endphp
 
-        <p style="color: #64748b; font-size: 13px;">
+        <p style="color: var(--text-muted); font-size: 13px;">
             Menampilkan <strong>{{ count($transactions) }}</strong> transaksi dari <code>GET /api/transactions</code>.
-            Total omzet (status selesai): <strong>Rp {{ number_format($totalOmzetLaporan, 0, ',', '.') }}</strong>
+            Total omzet (status selesai): <strong style="color: var(--text);">Rp {{ number_format($totalOmzetLaporan, 0, ',', '.') }}</strong>
         </p>
 
         <table>
@@ -85,7 +98,7 @@
                                 -
                             @endif
                         </td>
-                        <td>{{ strtoupper($trx['metode_pembayaran'] ?? '-') }}</td>
+                        <td><span class="badge badge-blue">{{ strtoupper($trx['metode_pembayaran'] ?? '-') }}</span></td>
                         <td class="num"><strong>Rp {{ number_format($trx['total_harga'] ?? 0, 0, ',', '.') }}</strong></td>
                         <td>
                             <span class="badge {{ ($trx['status'] ?? '') === 'selesai' ? 'badge-success' : 'badge-danger' }}">
@@ -95,7 +108,7 @@
                     </tr>
                 @empty
                     <tr>
-                        <td colspan="9" style="text-align: center; color: #64748b;">Tidak ada data transaksi pada laporan ini.</td>
+                        <td colspan="9" style="text-align: center; color: var(--text-muted);">Tidak ada data transaksi pada laporan ini.</td>
                     </tr>
                 @endforelse
             </tbody>

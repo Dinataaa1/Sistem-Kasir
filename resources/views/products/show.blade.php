@@ -7,7 +7,9 @@
         <div class="page-header">
             <h2>Detail Produk: {{ $product->nama_produk }}</h2>
             <div style="display: flex; gap: 8px;">
-                <a href="{{ route('products.edit', $product->id) }}" class="btn btn-warning">Edit</a>
+                @if (auth()->user()->role === 'admin')
+                    <a href="{{ route('products.edit', $product->id) }}" class="btn btn-warning">Edit</a>
+                @endif
                 <a href="{{ route('products.index') }}" class="btn btn-secondary">Kembali</a>
             </div>
         </div>
@@ -25,10 +27,12 @@
                 <th>Kategori</th>
                 <td>{{ $product->category->nama_kategori ?? '-' }}</td>
             </tr>
-            <tr>
-                <th>Harga Beli</th>
-                <td>Rp {{ number_format($product->harga_beli, 0, ',', '.') }}</td>
-            </tr>
+            @if (auth()->user()->role === 'admin')
+                <tr>
+                    <th>Harga Beli</th>
+                    <td>Rp {{ number_format($product->harga_beli, 0, ',', '.') }}</td>
+                </tr>
+            @endif
             <tr>
                 <th>Harga Jual</th>
                 <td><strong>Rp {{ number_format($product->harga_jual, 0, ',', '.') }}</strong></td>

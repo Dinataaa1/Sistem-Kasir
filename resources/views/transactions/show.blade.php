@@ -13,7 +13,12 @@
         </div>
 
         <div style="border-bottom: 1px dashed #cbd5e1; padding-bottom: 12px; margin-bottom: 14px;">
-            <h3 style="margin: 0;">Toko Sinar Baru</h3>
+            <h3 style="margin: 0;">{{ $setting->nama_toko }}</h3>
+            @if ($setting->alamat_toko || $setting->no_hp)
+                <p style="margin: 2px 0 0; color: #64748b; font-size: 12px;">
+                    {{ $setting->alamat_toko }} @if ($setting->no_hp) &middot; Telp: {{ $setting->no_hp }} @endif
+                </p>
+            @endif
             <p style="margin: 4px 0 0; color: #64748b; font-size: 13px;">
                 Kode: <strong>{{ $transaction->kode_transaksi }}</strong> |
                 Tanggal: {{ $transaction->tanggal_transaksi?->format('d/m/Y H:i') }}
@@ -77,6 +82,12 @@
         @if ($transaction->catatan)
             <p style="margin-top: 14px; font-size: 13px; color: #475569;">
                 <strong>Catatan:</strong> {{ $transaction->catatan }}
+            </p>
+        @endif
+
+        @if ($setting->footer_struk)
+            <p style="margin-top: 18px; padding-top: 12px; border-top: 1px dashed #cbd5e1; text-align: center; font-size: 12.5px; color: #64748b;">
+                {{ $setting->footer_struk }}
             </p>
         @endif
     </div>

@@ -11,7 +11,16 @@
                 Pantau performa penjualan harian dan kondisi stok secara ringkas.
             </p>
         </div>
-        <div style="display: flex; gap: 8px;">
+        <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
+            <form method="GET" action="{{ route('dashboard') }}" style="display: flex; gap: 6px; align-items: center;">
+                <input type="date" name="tanggal_mulai" value="{{ request('tanggal_mulai') }}" style="min-height: 36px; padding: 5px 8px; border: 1px solid var(--border); border-radius: 6px; font-size: 12.5px;">
+                <span style="color: var(--text-muted);">-</span>
+                <input type="date" name="tanggal_selesai" value="{{ request('tanggal_selesai') }}" style="min-height: 36px; padding: 5px 8px; border: 1px solid var(--border); border-radius: 6px; font-size: 12.5px;">
+                <button type="submit" class="btn btn-secondary">Filter</button>
+                @if (request('tanggal_mulai') || request('tanggal_selesai'))
+                    <a href="{{ route('dashboard') }}" class="btn btn-secondary">Reset</a>
+                @endif
+            </form>
             <a href="{{ route('transactions.report') }}" class="btn btn-secondary">Laporan</a>
             <a href="{{ route('transactions.create') }}" class="btn">
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>

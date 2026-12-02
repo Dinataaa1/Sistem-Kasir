@@ -57,4 +57,14 @@ class User extends Authenticatable
     {
         return $this->hasMany(StockMutation::class);
     }
+
+    public function shifts(): HasMany
+    {
+        return $this->hasMany(Shift::class);
+    }
+
+    public function activityLogs(): HasMany
+    {
+        return $this->hasMany(ActivityLog::class);
+    }
 }

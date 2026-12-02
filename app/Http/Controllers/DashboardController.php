@@ -3,12 +3,16 @@
 namespace App\Http\Controllers;
 
 use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Http;
 
 class DashboardController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
+        $user = auth()->user();
+        $isKasir = $user->role === 'kasir';
+
         $stats = [
             'total_produk'        => 0,
             'stok_menipis'        => 0,
@@ -26,12 +30,25 @@ class DashboardController extends Controller
             ],
             'produk_stok_menipis' => [],
             'transaksi_terbaru'   => [],
+            'active_shift'        => null,
         ];
         $apiError = false;
 
+        $queryParams = [];
+        if ($isKasir) {
+            $queryParams['user_id'] = $user->id;
+        } else {
+            if ($request->filled('tanggal_mulai')) {
+                $queryParams['tanggal_mulai'] = $request->query('tanggal_mulai');
+            }
+            if ($request->filled('tanggal_selesai')) {
+                $queryParams['tanggal_selesai'] = $request->query('tanggal_selesai');
+            }
+        }
+
         try {
             $baseUrl = config('services.internal_api.base_url');
-            $response = Http::timeout(5)->get("{$baseUrl}/api/stats");
+            $response = Http::timeout(5)->get("{$baseUrl}/api/stats", $queryParams);
 
             if ($response->successful()) {
                 $data = $response->json('data', []);
@@ -41,6 +58,10 @@ class DashboardController extends Controller
             }
         } catch (ConnectionException $e) {
             $apiError = true;
+        }
+
+        if ($isKasir) {
+            return view('dashboard-kasir', compact('stats', 'apiError'));
         }
 
         return view('dashboard', compact('stats', 'apiError'));

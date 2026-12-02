@@ -20,12 +20,24 @@ class TransactionController extends Controller
         $query = Transaction::with(['customer', 'user', 'items.product'])
             ->orderByDesc('tanggal_transaksi');
 
+        if ($request->filled('user_id')) {
+            $query->where('user_id', $request->query('user_id'));
+        }
+
         if ($request->filled('status')) {
             $query->where('status', $request->query('status'));
         }
 
         if ($request->filled('metode_pembayaran')) {
             $query->where('metode_pembayaran', $request->query('metode_pembayaran'));
+        }
+
+        if ($request->filled('tanggal_mulai')) {
+            $query->whereDate('tanggal_transaksi', '>=', $request->query('tanggal_mulai'));
+        }
+
+        if ($request->filled('tanggal_selesai')) {
+            $query->whereDate('tanggal_transaksi', '<=', $request->query('tanggal_selesai'));
         }
 
         return TransactionResource::collection($query->get());
